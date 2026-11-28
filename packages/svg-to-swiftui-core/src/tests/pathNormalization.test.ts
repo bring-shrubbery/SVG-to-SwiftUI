@@ -109,6 +109,38 @@ function key(point: Point): string {
   return `${point.x.toFixed(4)},${point.y.toFixed(4)}`;
 }
 
+/** Signed area of each drawn subpath (curves sampled); opposite signs mean opposite winding. */
+function subpathAreas(swift: string): number[] {
+  const areas: number[] = [];
+  let points: Point[] = [];
+  const flush = () => {
+    if (points.length > 2) {
+      let area = 0;
+      points.forEach((point, index) => {
+        const next = points[(index + 1) % points.length]!;
+        area += point.x * next.y - next.x * point.y;
+      });
+      areas.push(area / 2);
+    }
+    points = [];
+  };
+  for (const line of swift.split("\n")) {
+    if (line.includes(".move(to:")) flush();
+    const { segments, moves } = drawnSegments(line);
+    if (moves.length > 0) points.push(moves[0]!);
+    for (const segment of segments) {
+      if (segment.controls.length === 2) {
+        // drawnSegments starts each single line at the origin, so rebuild the curve from the last point.
+        const from = points[points.length - 1]!;
+        for (const t of [0.25, 0.5, 0.75]) points.push(cubicAt({ ...segment, from }, t));
+      }
+      points.push(segment.to);
+    }
+  }
+  flush();
+  return areas;
+}
+
 /** Undirected edges, so a reversed subpath compares equal to the authored one. */
 function edges(segments: Segment[]): string[] {
   return segments.map((segment) => [key(segment.from), key(segment.to)].sort().join(" - ")).sort();
@@ -133,8 +165,13 @@ describe("arcs with an x-axis rotation", () => {
   test("an even-odd path with rotated arcs keeps both ellipses", () => {
     const outer = "M10 50 A40 20 30 0 1 90 50 A40 20 30 0 1 10 50 Z";
     const inner = "M40 50 A10 5 30 0 1 60 50 A10 5 30 0 1 40 50 Z";
-    const { segments, closes } = drawnSegments(convert(svg(`${outer} ${inner}`, ' fill-rule="evenodd"')));
+    const swift = convert(svg(`${outer} ${inner}`, ' fill-rule="evenodd"'));
+    const { segments, closes } = drawnSegments(swift);
     expect(closes).toBe(2);
+    // SwiftUI fills non-zero, so the hole must wind against the outer ellipse.
+    const areas = subpathAreas(swift);
+    expect(areas).toHaveLength(2);
+    expect(Math.sign(areas[0]!)).toBe(-Math.sign(areas[1]!));
     const onInner = (point: Point) =>
       ellipseError({ x: ELLIPSE.cx + (point.x - 50) * 4, y: ELLIPSE.cy + (point.y - 50) * 4 });
     for (const segment of segments.filter((item) => item.controls.length === 2)) {
@@ -155,6 +192,33 @@ describe("arcs with an x-axis rotation", () => {
     expect(zeroRadius[1]).toMatchObject({ type: SVGPathData.LINE_TO, x: 10, y: 10 });
     const samePoint = arcsToCubics(new SVGPathData("M5 5 A4 4 0 0 1 5 5 L9 9").toAbs().commands);
     expect(samePoint.map((command) => command.type)).toEqual([SVGPathData.MOVE_TO, SVGPathData.LINE_TO]);
+  });
+
+  test("an even-odd path keeps its hole when the hole contains an arc that is omitted", () => {
+    // svg-pathdata's own conversion threw on the same-point arc, and the hole was lost in the fallback.
+    const swift = convert(svg("M10 10 H90 V90 H10 Z M30 30 A5 5 0 0 1 30 30 H70 V70 H30 Z", ' fill-rule="evenodd"'));
+    const areas = subpathAreas(swift);
+    expect(areas).toHaveLength(2);
+    expect(Math.sign(areas[0]!)).toBe(-Math.sign(areas[1]!));
+  });
+
+  test("an arc right after a close path starts at the subpath's initial point", () => {
+    // From (10, 10) to (50, 50) with radius 20: the radii are scaled up to a half circle around (30, 30).
+    const commands = normalizedPathCommands("M10 10 L50 10 L50 50 Z A20 20 0 0 1 50 50");
+    const curves = commands.slice(4);
+    expect(curves.length).toBeGreaterThan(0);
+    let from: Point = { x: 10, y: 10 };
+    for (const curve of curves) {
+      if (curve.type !== SVGPathData.CURVE_TO) throw new Error("expected only curves after the close path");
+      const controls = [
+        { x: curve.x1, y: curve.y1 },
+        { x: curve.x2, y: curve.y2 },
+      ];
+      const middle = cubicAt({ from, to: { x: curve.x, y: curve.y }, controls }, 0.5);
+      expect(Math.hypot(middle.x - 30, middle.y - 30)).toBeCloseTo(Math.hypot(20, 20), 1);
+      from = { x: curve.x, y: curve.y };
+    }
+    expect(from).toEqual({ x: 50, y: 50 });
   });
 
   test("path metrics measure the rotated ellipse", () => {
@@ -186,6 +250,7 @@ describe("arcs with an x-axis rotation", () => {
     );
   });
 
+  // Bounds do not go through the arc conversion and were already right; this guards them.
   test("geometry bounds cover the rotated ellipse", () => {
     const reference = referenceArc();
     const xs = reference.map((point) => point.x);
@@ -213,6 +278,25 @@ describe("segments after a close path without a new M", () => {
     ]);
     expect(commands[3]).toMatchObject({ x: 10, y: 10 });
     expect(commands[4]).toMatchObject({ x: 30, y: 0 });
+
+    const repeatedClose = explicitSubpathStarts(new SVGPathData("M0 0 L1 1 Z Z L2 2").toAbs().commands);
+    expect(repeatedClose.map((command) => command.type)).toEqual([
+      SVGPathData.MOVE_TO,
+      SVGPathData.LINE_TO,
+      SVGPathData.CLOSE_PATH,
+      SVGPathData.CLOSE_PATH,
+      SVGPathData.MOVE_TO,
+      SVGPathData.LINE_TO,
+    ]);
+  });
+
+  test("a leading subpath that draws nothing does not decide the winding", () => {
+    // "M Z" then a counter-clockwise triangle: the triangle is still turned clockwise, as with an explicit M.
+    const implied = subpathAreas(convert(svg("M10 10 Z L10 40 L40 40 Z")));
+    const explicit = subpathAreas(convert(svg("M10 10 L10 40 L40 40 Z")));
+    expect(explicit).toHaveLength(1);
+    expect(explicit[0]!).toBeGreaterThan(0);
+    expect(implied).toEqual(explicit);
   });
 
   test("the segment starts at the closed subpath's initial point", () => {
@@ -245,10 +329,11 @@ describe("segments after a close path without a new M", () => {
   });
 
   test("an even-odd path keeps a hole that starts after a close path", () => {
-    const { segments, closes } = drawnSegments(
-      convert(svg("M10 10 H90 V90 H10 Z m20 20 h40 v40 h-40 z l-5 -5", ' fill-rule="evenodd"')),
-    );
+    const swift = convert(svg("M10 10 H90 V90 H10 Z m20 20 h40 v40 h-40 z l-5 -5", ' fill-rule="evenodd"'));
+    const { segments, closes } = drawnSegments(swift);
     expect(closes).toBe(2);
+    const areas = subpathAreas(swift);
+    expect(Math.sign(areas[0]!)).toBe(-Math.sign(areas[1]!));
     expect(edges(segments)).toContain([key({ x: 30, y: 30 }), key({ x: 25, y: 25 })].sort().join(" - "));
     expect(segments).toHaveLength(9);
   });

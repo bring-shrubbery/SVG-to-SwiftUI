@@ -320,8 +320,13 @@ function ensureDominantCW(commands: SVGCommand[]): { commands: SVGCommand[]; rev
 
   if (subpaths.length === 0) return { commands, reversed: false };
 
-  // Check the first subpath's winding
-  const firstArea = computeSubpathSignedArea(subpaths[0]!);
+  // Check the first subpath's winding. A subpath that is only "M Z" draws
+  // nothing, so it does not count as the first one.
+  const dominant =
+    subpaths.find(
+      (subpath) => !(subpath.length > 1 && subpath.slice(1).every((cmd) => cmd.type === SVGPathData.CLOSE_PATH)),
+    ) ?? subpaths[0]!;
+  const firstArea = computeSubpathSignedArea(dominant);
   if (firstArea >= 0) {
     // Already CW or degenerate — no change needed
     return { commands, reversed: false };
