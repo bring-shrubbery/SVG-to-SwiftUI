@@ -79,7 +79,7 @@
   "dependencies": {
     "color-name": "^1.1.4",
     "css-select": "^7.0.0",
-    "postcss": "8.5.19",
+    "postcss": "8.5.34",
     "postcss-safe-parser": "^7.0.1",
     "postcss-selector-parser": "^7.1.4",
     "postcss-value-parser": "^4.2.0",
