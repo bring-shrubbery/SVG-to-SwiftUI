@@ -12,6 +12,7 @@ import {
   STYLE_PROPERTY_DEFINITIONS,
   StylePropertiesSet,
 } from "./styleProperties";
+import { CSS_PARSE_OPTIONS } from "./styleUtils";
 
 export type Presentation = Record<string, string | number>;
 
@@ -346,7 +347,7 @@ export class SVGStyleResolver {
 
   private parseStylesheet(styleElement: ElementNode, css: string): void {
     try {
-      postcss.parse(css);
+      postcss.parse(css, CSS_PARSE_OPTIONS);
     } catch (error) {
       const syntax = error as { reason?: string; line?: number; column?: number };
       this.diagnostic(styleElement, "invalid-css-syntax", syntax.reason ?? String(error), {
@@ -358,7 +359,7 @@ export class SVGStyleResolver {
 
     let root: ReturnType<typeof safeParse>;
     try {
-      root = safeParse(css);
+      root = safeParse(css, CSS_PARSE_OPTIONS);
     } catch (error) {
       this.diagnostic(styleElement, "invalid-css-syntax", String(error), { source: "embedded-style" });
       return;
@@ -586,7 +587,7 @@ export class SVGStyleResolver {
     if (typeof raw !== "string" || raw.trim() === "") return [];
     const wrapped = `__inline__ { ${raw} }`;
     try {
-      postcss.parse(wrapped);
+      postcss.parse(wrapped, CSS_PARSE_OPTIONS);
     } catch (error) {
       const syntax = error as { reason?: string; line?: number; column?: number };
       this.diagnostic(element, "invalid-css-declaration", syntax.reason ?? String(error), {
@@ -596,7 +597,7 @@ export class SVGStyleResolver {
         ...(syntax.column === undefined ? {} : { column: syntax.column }),
       });
     }
-    const root = safeParse(wrapped);
+    const root = safeParse(wrapped, CSS_PARSE_OPTIONS);
     const rule = root.nodes.find((node): node is Rule => node.type === "rule");
     return rule ? this.parseDeclarations(rule, element, "inline-style", "<inline style>") : [];
   }
