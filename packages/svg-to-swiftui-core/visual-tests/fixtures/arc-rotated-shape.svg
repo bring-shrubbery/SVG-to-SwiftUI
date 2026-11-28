@@ -1,0 +1,4 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <path d="M10 30 A40 20 30 0 0 90 30 A40 20 30 0 0 10 30 Z"/>
+  <path d="M20 85 A30 12 -25 0 0 80 85 L50 60 Z"/>
+</svg>

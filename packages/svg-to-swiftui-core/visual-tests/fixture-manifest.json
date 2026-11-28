@@ -43,6 +43,18 @@
       "expectedMode": "view",
       "tags": ["geometry", "path", "view"]
     },
+    "arc-rotated-evenodd": {
+      "width": 128,
+      "height": 128,
+      "expectedMode": "shape",
+      "tags": ["geometry", "path", "shape"]
+    },
+    "arc-rotated-shape": {
+      "width": 128,
+      "height": 128,
+      "expectedMode": "shape",
+      "tags": ["geometry", "path", "shape"]
+    },
     "arc-rounded-rect": {
       "width": 128,
       "height": 85,
@@ -11593,6 +11605,12 @@
       "height": 128,
       "expectedMode": "shape",
       "tags": ["circle", "ellipse", "g", "geometry", "rect", "shape"]
+    },
+    "path-close-then-draw": {
+      "width": 128,
+      "height": 128,
+      "expectedMode": "shape",
+      "tags": ["geometry", "path", "shape"]
     },
     "path-stroke-zigzag": {
       "width": 128,

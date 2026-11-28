@@ -1,0 +1,4 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <path d="M10 10 L10 40 L40 40 Z l35 0 l0 30 z"/>
+  <path fill-rule="evenodd" d="M10 55 H90 V95 H10 Z m15 10 h50 v20 h-50 z l-8 -5 l0 10 z"/>
+</svg>
