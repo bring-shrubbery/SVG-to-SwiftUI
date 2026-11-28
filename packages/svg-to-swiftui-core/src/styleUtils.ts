@@ -6,6 +6,12 @@ import { canonicalPropertyName, StylePropertiesSet } from "./styleProperties";
 
 type StyleData = Record<string, string | number>;
 
+/**
+ * SVG styles are untrusted input. Without `map: false`, PostCSS on Node follows a
+ * `sourceMappingURL` comment in the CSS and reads that file from disk.
+ */
+export const CSS_PARSE_OPTIONS = { map: false } as const;
+
 /** Legacy geometry-adapter helper. Semantic rendering uses SVGStyleResolver. */
 export function extractStyle(element: ElementNode): StyleData {
   const props = element.properties;
@@ -18,7 +24,7 @@ export function extractStyle(element: ElementNode): StyleData {
 
 /** Parse an inline declaration list with PostCSS error recovery. */
 export function parseStyle(style: string): StyleData {
-  const root = safeParse(`__inline__ { ${style} }`);
+  const root = safeParse(`__inline__ { ${style} }`, CSS_PARSE_OPTIONS);
   const rule = root.nodes.find((node): node is Rule => node.type === "rule");
   const result: StyleData = {};
   if (!rule) return result;
