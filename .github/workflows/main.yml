@@ -75,7 +75,7 @@ jobs:
   visual:
     name: Full RGBA visual tests on macOS
     needs: build
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - name: Check out code
         uses: actions/checkout@v4
