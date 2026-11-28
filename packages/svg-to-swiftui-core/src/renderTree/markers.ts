@@ -1,5 +1,6 @@
 import type { ElementNode } from "svg-parser";
 import { SVGPathData } from "svg-pathdata";
+import { arcsToCubics } from "../elementHandlers/pathElementHandler/normalizePath";
 import { type ParsedSVGLength, parseSVGLength, SVGLengthError } from "../lengths";
 import type { Presentation, StyleResolution, SVGStyleResolver } from "../styleCascade";
 import { DEFAULT_PRESERVE_ASPECT_RATIO, parsePreserveAspectRatio, parseViewBox } from "../viewports";
@@ -280,10 +281,10 @@ function arcSegment(start: Point, command: Extract<PathCommand, { type: 512 }>):
   // SVG defines a same-endpoint arc as omitted, so it creates no marker vertex.
   if (samePoint(start, end)) return undefined;
   if (command.rX === 0 || command.rY === 0) return lineSegment(start, end);
-  const converted = new SVGPathData([
+  const converted = arcsToCubics([
     { type: SVGPathData.MOVE_TO, relative: false, x: start.x, y: start.y },
     { ...command, relative: false },
-  ]).aToC().commands;
+  ]);
   const curves = converted.filter(
     (item): item is Extract<PathCommand, { type: 32 }> => item.type === SVGPathData.CURVE_TO,
   );

@@ -1,6 +1,6 @@
 import { SVGPathData } from "svg-pathdata";
-import type { SVGCommand } from "svg-pathdata/lib/types";
 import { parseRGBAColor, type RGBAColor } from "../colorUtils";
+import { normalizedPathCommands } from "../elementHandlers/pathElementHandler/normalizePath";
 import { type LengthAxis, type LengthContext, parsePlainNumber, parseSVGLength, resolveSVGLength } from "../lengths";
 import { parseSVGTransform } from "../transformUtils";
 import { parseViewBox } from "../viewports";
@@ -611,8 +611,7 @@ function parseLength(source: string, context: AnimationValueContext, axis?: Leng
 
 function parsePath(source: string): AnimationPathCommand[] | undefined {
   try {
-    const commands = new SVGPathData(source).toAbs().normalizeHVZ(false, true, true).normalizeST().aToC()
-      .commands as SVGCommand[];
+    const commands = normalizedPathCommands(source);
     return commands.map((command) => {
       switch (command.type) {
         case SVGPathData.MOVE_TO:

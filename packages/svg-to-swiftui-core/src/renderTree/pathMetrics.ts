@@ -1,5 +1,5 @@
 import { SVGPathData } from "svg-pathdata";
-import type { SVGCommand } from "svg-pathdata/lib/types";
+import { normalizedPathCommands } from "../elementHandlers/pathElementHandler/normalizePath";
 import type { AffineTransform } from "../transformUtils";
 import type { Geometry, RenderTextPathPoint } from "./types";
 
@@ -130,8 +130,7 @@ export function measureGeometryPath(
   matrix: AffineTransform = IDENTITY,
   tolerance = 0.02,
 ): PathMetrics {
-  const commands = new SVGPathData(pathData(geometry)).toAbs().normalizeHVZ(false, true, true).normalizeST().aToC()
-    .commands as SVGCommand[];
+  const commands = normalizedPathCommands(pathData(geometry));
   const sampled: Array<{ point: Point; move: boolean }> = [];
   const authoredPointIndexes: number[] = [];
   let current: Point = { x: 0, y: 0 };

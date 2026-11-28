@@ -10,6 +10,7 @@ import { generateClosePathSwift } from "./closePathGenerator";
 import { generateCubicCurveSwift } from "./cubicCurveGenerator";
 import { generateLineToSwift } from "./lineToGenerator";
 import { generateMoveToSwift } from "./moveToGenerator";
+import { explicitSubpathStarts, normalizedPathCommands } from "./normalizePath";
 import { generateQuadCurveSwift } from "./quadCurveGenerator";
 
 // ---------------------------------------------------------------------------
@@ -359,8 +360,8 @@ export default function handlePathElement(element: ElementNode, options: Transpi
     // non-zero fill of the resulting Path produces the same visual as evenodd.
     if (options.fillRule === "evenodd") {
       try {
-        const normalized = new SVGPathData(props.d).toAbs().normalizeHVZ(false, true, true).normalizeST().aToC();
-        const converted = evenOddToNonZero(normalized.commands);
+        const normalized = explicitSubpathStarts(normalizedPathCommands(props.d));
+        const converted = evenOddToNonZero(normalized);
         return convertPathToSwift(converted, options);
       } catch {
         // Fall through to untransformed output on arc/normalization failure.
@@ -371,20 +372,15 @@ export default function handlePathElement(element: ElementNode, options: Transpi
     if (options.normalizeWindingCW) {
       try {
         // Normalize a copy for winding detection (resolve H/V/S/T/A to M/L/C/Q/Z)
-        const forAnalysis = new SVGPathData(props.d)
-          .toAbs()
-          .normalizeHVZ(false, true, true) // normalize H→L, V→L, keep Z
-          .normalizeST()
-          .aToC();
+        const forAnalysis = explicitSubpathStarts(normalizedPathCommands(props.d));
 
-        const { commands: cwCommands, reversed } = ensureDominantCW(forAnalysis.commands);
+        const { commands: cwCommands, reversed } = ensureDominantCW(forAnalysis);
 
         if (reversed) {
           return convertPathToSwift(cwCommands, options);
         }
       } catch {
         // Fall through to use original commands if normalization fails
-        // (e.g., degenerate arcs that crash svg-pathdata's aToC)
       }
     }
 
