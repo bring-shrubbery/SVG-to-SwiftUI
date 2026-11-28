@@ -353,6 +353,7 @@ print("Swift animation value goldens: \\(golden.cases.count) passed")
   const sourcePath = resolve(CACHE_DIR, `animation-value-goldens-${sourceHash}.swift`);
   const binaryPath = resolve(CACHE_DIR, `animation-value-goldens-${sourceHash}`);
   if (!existsSync(binaryPath)) {
+    mkdirSync(CACHE_DIR, { recursive: true });
     writeFileSync(sourcePath, verifier);
     execFileSync(
       "xcrun",
