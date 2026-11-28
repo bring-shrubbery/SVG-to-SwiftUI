@@ -168,6 +168,8 @@ const swift = await convertAsync(svg, {
 });
 ```
 
+`@svg-to-swiftui/playwright` is not published to npm yet. Until it is, build it from [`packages/svg-to-swiftui-playwright`](https://github.com/bring-shrubbery/SVG-to-SwiftUI/tree/main/packages/svg-to-swiftui-playwright) in the repository, or pass your own `foreignObjectRenderer`.
+
 The core builds an isolated document, removes scripts, event handlers, navigation, active embeds, imports, keyframes, and unsafe URL schemes, adds a CSP/reset, and carries inherited SVG font/color/text styles into the foreign viewport. The official adapter additionally disables JavaScript and service workers and blocks every browser request unless `resources` resolves it. Approved images, fonts, and CSS use the same byte/count policy as SVG images.
 
 Snapshots preserve transparent backgrounds, exact x/y/width/height, transforms, viewport clipping, opacity, clip paths, masks, filters, blend modes, and a text/ARIA accessibility label. Without an adapter, permissive conversion emits a typed omission diagnostic; strict conversion fails. Content is static at the requested bounded scale (default 1, default maximum 4, hard maximum 8), not infinitely scalable HTML.

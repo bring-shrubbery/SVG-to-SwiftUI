@@ -2,6 +2,8 @@
 
 Official conversion-time Chromium renderer for static SVG `<foreignObject>` snapshots.
 
+This package is not published to npm yet (`"private": true` keeps the release workflow from publishing it). Until it is, build it from this folder with `bun run build`.
+
 ```sh
 bun add svg-to-swiftui-core @svg-to-swiftui/playwright
 bunx playwright install chromium

@@ -1,6 +1,7 @@
 {
   "name": "@svg-to-swiftui/playwright",
   "version": "0.1.0",
+  "private": true,
   "description": "Secure conversion-time Chromium renderer for SVG foreignObject snapshots.",
   "type": "module",
   "main": "dist/index.js",
