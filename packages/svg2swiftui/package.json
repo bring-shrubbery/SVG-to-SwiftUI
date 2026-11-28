@@ -4,7 +4,7 @@
   "description": "CLI for converting SVG files into SwiftUI Shape structs.",
   "main": "dist/cli.js",
   "bin": {
-    "svg2swiftui": "./dist/cli.js"
+    "svg2swiftui": "dist/cli.js"
   },
   "files": [
     "dist",
@@ -25,12 +25,13 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/quassum/svg-to-swiftui-core.git"
+    "url": "git+https://github.com/bring-shrubbery/SVG-to-SwiftUI.git",
+    "directory": "packages/svg2swiftui"
   },
   "bugs": {
-    "url": "https://github.com/quassum/svg-to-swiftui-core/issues"
+    "url": "https://github.com/bring-shrubbery/SVG-to-SwiftUI/issues"
   },
-  "homepage": "https://github.com/quassum/svg-to-swiftui-core#readme",
+  "homepage": "https://github.com/bring-shrubbery/SVG-to-SwiftUI/tree/main/packages/svg2swiftui#readme",
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
