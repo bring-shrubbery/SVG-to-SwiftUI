@@ -28,12 +28,13 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/quassum/svg-to-swiftui-core.git"
+    "url": "git+https://github.com/bring-shrubbery/SVG-to-SwiftUI.git",
+    "directory": "packages/svg-to-swiftui-core"
   },
   "bugs": {
-    "url": "https://github.com/quassum/svg-to-swiftui-core/issues"
+    "url": "https://github.com/bring-shrubbery/SVG-to-SwiftUI/issues"
   },
-  "homepage": "https://github.com/quassum/svg-to-swiftui-core#readme",
+  "homepage": "https://github.com/bring-shrubbery/SVG-to-SwiftUI/tree/main/packages/svg-to-swiftui-core#readme",
   "scripts": {
     "build": "tsup src/index.ts --format esm,cjs --dts --minify --external react",
     "dev": "tsup src/index.ts --watch --format esm,cjs --dts --minify --external react",

@@ -14,21 +14,27 @@ jobs:
   publish:
     if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
+    # npm trusted publishing: npm accepts a publish from this workflow file in
+    # this repository through GitHub's OIDC token, so there is no npm token.
+    # Each published package needs this workflow as a Trusted Publisher on npmjs.com.
+    permissions:
+      contents: write # version commit, tags, GitHub releases
+      pull-requests: write # the "Version Packages" pull request
+      id-token: write # OIDC token for npm
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
+      # Trusted publishing needs Node 22.14+ and npm 11.5.1+; `changeset publish` runs `npm publish`.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Check npm version
+        run: node -e "const [a,b,c]=require('child_process').execSync('npm --version').toString().trim().split('.').map(Number); if (a<11||(a===11&&(b<5||(b===5&&c<1)))) { console.error('npm 11.5.1 or later is required for trusted publishing'); process.exit(1) }"
       - run: bun install --frozen-lockfile
 
       - name: Build
         run: bun run build
-
-      - name: Create .npmrc
-        run: |
-          cat << EOF > "$HOME/.npmrc"
-            //registry.npmjs.org/:_authToken=$NPM_TOKEN
-          EOF
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Create Release Pull Request or Publish
         id: changesets
@@ -37,4 +43,3 @@ jobs:
           publish: bun run ci:publish
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
